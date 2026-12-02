@@ -1,26 +1,40 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>Hệ thống Điểm danh Hội nghị Trực tuyến - Đảng ủy xã Quảng Hà</title>
-  
+  <title>Quản trị Điểm danh Hội nghị - Đảng ủy xã Quảng Hà</title>
+
+  <script>
+    // Tự động điều hướng nếu quét mã QR cũ trỏ về trang gốc kèm tham số ?seat= hoặc ?mode=general
+    (function () {
+      const p = new URLSearchParams(window.location.search);
+      if (p.has('seat') || p.get('mode') === 'general') {
+        window.location.replace('./checkin.html' + window.location.search);
+      }
+    })();
+  </script>
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <link rel="stylesheet" href="./css/style.css" />
 </head>
+
 <body class="min-h-screen flex flex-col">
 
-  <!-- ==================== 1. MÀN HÌNH ĐĂNG NHẬP QUẢN TRỊ (ADMIN LOGIN) ==================== -->
-  <div id="admin-login-view" class="hidden min-h-screen bg-gradient-to-br from-slate-900 via-red-950 to-slate-900 flex items-center justify-center p-4">
+  <!-- MÀN HÌNH ĐĂNG NHẬP QUẢN TRỊ -->
+  <div id="admin-login-view"
+    class="hidden min-h-screen bg-gradient-to-br from-slate-900 via-red-950 to-slate-900 flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
       <div class="bg-red-700 text-white px-6 py-5 text-center">
-        <div class="w-12 h-12 rounded-2xl bg-red-800/90 border border-red-400/30 flex items-center justify-center mx-auto mb-2.5">
+        <div
+          class="w-12 h-12 rounded-2xl bg-red-800/90 border border-red-400/30 flex items-center justify-center mx-auto mb-2.5">
           <i data-lucide="shield-check" class="w-6 h-6 text-amber-300"></i>
         </div>
         <h1 class="text-base font-extrabold uppercase tracking-wide">Quản Trị Điểm Danh Hội Nghị</h1>
@@ -28,65 +42,31 @@
       </div>
 
       <form onsubmit="handleAdminLogin(event)" class="p-6 space-y-4">
-        <div id="login-error-box" class="hidden bg-rose-50 border border-rose-200 text-rose-700 px-3.5 py-2.5 rounded-xl text-xs font-medium"></div>
+        <div id="login-error-box"
+          class="hidden bg-rose-50 border border-rose-200 text-rose-700 px-3.5 py-2.5 rounded-xl text-xs font-medium">
+        </div>
 
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Email quản trị</label>
-          <input type="email" id="login-email" required placeholder="admin@quangha.vn" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none" />
+          <input type="email" id="login-email" required placeholder="admin@quangha.vn"
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none" />
         </div>
 
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Mật khẩu</label>
-          <input type="password" id="login-password" required placeholder="••••••••" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none" />
+          <input type="password" id="login-password" required placeholder="••••••••"
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none" />
         </div>
 
-        <button type="submit" id="btn-admin-login" class="w-full py-3 bg-red-700 hover:bg-red-800 text-white text-sm font-bold rounded-xl shadow-md flex items-center justify-center gap-2 transition">
+        <button type="submit" id="btn-admin-login"
+          class="w-full py-3 bg-red-700 hover:bg-red-800 text-white text-sm font-bold rounded-xl shadow-md flex items-center justify-center gap-2 transition">
           <i data-lucide="log-in" class="w-4 h-4"></i> Đăng nhập Hệ thống
         </button>
       </form>
     </div>
   </div>
 
-  <!-- ==================== 2. CHẾ ĐỘ ĐẠI BIỂU QUÉT QR (GUEST MODE) ==================== -->
-  <div id="guest-view" class="hidden min-h-screen bg-gradient-to-b from-red-50 via-white to-slate-100 flex flex-col items-center justify-center p-4">
-    <div class="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
-      <div class="bg-red-700 text-white px-5 py-4 text-center relative">
-        <div class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-red-800/80 mb-2 border border-red-500/40">
-          <i data-lucide="qr-code" class="w-5 h-5 text-amber-300"></i>
-        </div>
-        <h1 class="text-base font-bold uppercase tracking-wide">Điểm Danh Hội Nghị</h1>
-        <p id="guest-conf-title" class="text-xs text-red-100 mt-1 line-clamp-2 font-medium">Đang tải thông tin hội nghị...</p>
-      </div>
-
-      <div class="bg-slate-900 text-white px-5 py-3 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 shrink-0">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span class="text-xs text-slate-300 uppercase font-semibold">Hình thức:</span>
-        </div>
-        <span id="guest-seat-label" class="text-xs sm:text-sm font-extrabold text-amber-400 tracking-wider text-right">--</span>
-      </div>
-
-      <div id="guest-session-banner" class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs">
-        <div>
-          <span class="text-slate-500">Phiên:</span>
-          <strong id="guest-session-name" class="text-slate-800 ml-1">--</strong>
-        </div>
-        <div id="guest-time-badge" class="px-2.5 py-1 rounded-full font-bold bg-slate-200 text-slate-700">
-          Đang kiểm tra giờ...
-        </div>
-      </div>
-
-      <div id="guest-body" class="p-5">
-        <div class="flex flex-col items-center justify-center py-8 text-slate-400">
-          <i data-lucide="loader-2" class="w-8 h-8 animate-spin text-red-600 mb-2"></i>
-          <p class="text-sm">Đang đồng bộ dữ liệu hội trường...</p>
-        </div>
-      </div>
-    </div>
-    <p class="text-[11px] text-slate-400 mt-4 text-center">Hệ thống Điểm danh Trực tuyến • Đảng ủy xã Quảng Hà</p>
-  </div>
-
-  <!-- ==================== 3. CHẾ ĐỘ QUẢN TRỊ BAN TỔ CHỨC (ADMIN MODE) ==================== -->
+  <!-- GIAO DIỆN QUẢN TRỊ BAN TỔ CHỨC -->
   <div id="admin-view" class="hidden flex-1 flex flex-col">
     <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
       <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
@@ -96,39 +76,52 @@
           </div>
           <div>
             <h1 class="text-base font-bold text-slate-900 leading-tight">Hệ thống Điểm danh Hội nghị</h1>
-            <p class="text-xs text-slate-500">Đảng ủy xã Quảng Hà • <span id="admin-user-email" class="font-semibold text-slate-700">Admin</span></p>
+            <p class="text-xs text-slate-500">Đảng ủy xã Quảng Hà • <span id="admin-user-email"
+                class="font-semibold text-slate-700">Admin</span></p>
           </div>
         </div>
 
         <div class="flex items-center gap-2.5">
-          <button onclick="openGeneralQrModal()" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold rounded-xl flex items-center gap-1.5 shadow-xs transition">
+          <button onclick="openGeneralQrModal()"
+            class="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold rounded-xl flex items-center gap-1.5 shadow-xs transition">
             <i data-lucide="qr-code" class="w-4 h-4"></i> Chiếu Mã QR Chung
           </button>
-          <div id="fb-status-badge" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+          <a href="./display.html" target="_blank"
+            class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-amber-300 text-xs font-extrabold rounded-xl flex items-center gap-1.5 shadow-xs transition">
+            <i data-lucide="monitor-play" class="w-4 h-4"></i> Màn hình LED
+          </a>
+          <div id="fb-status-badge"
+            class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
             <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
             <span>Đang kết nối...</span>
           </div>
-          <div class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-mono font-semibold">
+          <div
+            class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-mono font-semibold">
             <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-500"></i>
             <span id="admin-clock">--:--:--</span>
           </div>
-          <button onclick="handleAdminLogout()" title="Đăng xuất" class="px-3 py-2 bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200 text-xs font-semibold rounded-xl flex items-center gap-1.5 transition">
+          <button onclick="handleAdminLogout()" title="Đăng xuất"
+            class="px-3 py-2 bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200 text-xs font-semibold rounded-xl flex items-center gap-1.5 transition">
             <i data-lucide="log-out" class="w-4 h-4"></i> <span class="hidden sm:inline">Đăng xuất</span>
           </button>
         </div>
       </div>
 
-     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 flex gap-6 border-t border-slate-100 overflow-x-auto">
-        <button onclick="switchAdminTab('dashboard')" id="tab-btn-dashboard" class="admin-tab-btn py-3 text-sm font-semibold border-b-2 border-red-600 text-red-700 flex items-center gap-2 whitespace-nowrap">
+      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 flex gap-6 border-t border-slate-100 overflow-x-auto">
+        <button onclick="switchAdminTab('dashboard')" id="tab-btn-dashboard"
+          class="admin-tab-btn py-3 text-sm font-semibold border-b-2 border-red-600 text-red-700 flex items-center gap-2 whitespace-nowrap">
           <i data-lucide="users" class="w-4 h-4"></i> Sơ đồ Hội trường & Điều hành
         </button>
-        <button onclick="switchAdminTab('reports')" id="tab-btn-reports" class="admin-tab-btn py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap">
+        <button onclick="switchAdminTab('reports')" id="tab-btn-reports"
+          class="admin-tab-btn py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap">
           <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Thống kê & Báo cáo
         </button>
-        <button onclick="switchAdminTab('qr')" id="tab-btn-qr" class="admin-tab-btn py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap">
+        <button onclick="switchAdminTab('qr')" id="tab-btn-qr"
+          class="admin-tab-btn py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap">
           <i data-lucide="printer" class="w-4 h-4"></i> In Tem QR Bàn & QR Chung
         </button>
-        <button onclick="switchAdminTab('settings')" id="tab-btn-settings" class="admin-tab-btn py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap">
+        <button onclick="switchAdminTab('settings')" id="tab-btn-settings"
+          class="admin-tab-btn py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap">
           <i data-lucide="settings" class="w-4 h-4"></i> Cấu hình Sơ đồ 3 Tổ & Wi-Fi
         </button>
       </div>
@@ -144,16 +137,19 @@
                 Chọn Hội nghị để quản lý & theo dõi
               </label>
               <div class="flex flex-wrap items-center gap-2.5">
-                <select id="select-conference" onchange="handleSelectConference(this.value)" class="flex-1 min-w-[280px] bg-slate-50 border border-slate-300 text-slate-900 text-sm font-semibold rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none">
-                </select>
-                <button onclick="openModal('modal-new-conf')" class="px-4 py-2.5 bg-red-700 hover:bg-red-800 text-white text-sm font-semibold rounded-xl flex items-center gap-2 shadow-sm transition">
+                <select id="select-conference" onchange="handleSelectConference(this.value)"
+                  class="flex-1 min-w-[280px] bg-slate-50 border border-slate-300 text-slate-900 text-sm font-semibold rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none"></select>
+                <button onclick="openModal('modal-new-conf')"
+                  class="px-4 py-2.5 bg-red-700 hover:bg-red-800 text-white text-sm font-semibold rounded-xl flex items-center gap-2 shadow-sm transition">
                   <i data-lucide="plus-circle" class="w-4 h-4"></i> Tạo Hội nghị mới
                 </button>
-                <button onclick="openModal('modal-new-session')" class="px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-sm font-semibold rounded-xl flex items-center gap-2 transition">
+                <button onclick="openModal('modal-new-session')"
+                  class="px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-sm font-semibold rounded-xl flex items-center gap-2 transition">
                   <i data-lucide="clock" class="w-4 h-4"></i> + Thêm phiên (Sáng/Chiều)
                 </button>
-                <button onclick="exportConferenceExcel()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl flex items-center gap-2 shadow-sm transition">
-                  <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Xuất Excel tổng hợp
+                <button onclick="exportConferenceExcel()"
+                  class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl flex items-center gap-2 shadow-sm transition">
+                  <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Xuất Excel nhanh
                 </button>
               </div>
             </div>
@@ -165,13 +161,15 @@
                 <i data-lucide="layers" class="w-4 h-4 text-red-600"></i>
                 Các phiên điểm danh trong hội nghị này (Bấm "Kích hoạt" để mở cổng quét QR)
               </span>
-              <button onclick="deleteCurrentConference()" class="text-xs text-rose-600 hover:underline font-medium">Xóa hội nghị này</button>
+              <button onclick="deleteCurrentConference()" class="text-xs text-rose-600 hover:underline font-medium">Xóa
+                hội nghị này</button>
             </div>
             <div id="sessions-list-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
           </div>
         </div>
 
-        <div class="bg-white rounded-2xl px-5 py-3.5 shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div
+          class="bg-white rounded-2xl px-5 py-3.5 shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div class="flex items-center gap-3">
             <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
               <i data-lucide="wifi" class="w-5 h-5"></i>
@@ -179,22 +177,30 @@
             <div>
               <div class="flex items-center gap-2">
                 <span class="text-sm font-bold text-slate-800">Xác thực Wi-Fi Hội trường</span>
-                <span id="wifi-badge-status" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Đang bật kiểm tra IP</span>
+                <span id="wifi-badge-status"
+                  class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Đang
+                  bật kiểm tra IP</span>
               </div>
               <p class="text-xs text-slate-500 mt-0.5">
-                IP máy quản trị hiện tại: <code id="current-admin-ip" class="font-mono font-bold text-slate-800 bg-slate-100 px-1.5 py-0.5 rounded">Đang lấy...</code>
+                IP máy quản trị hiện tại: <code id="current-admin-ip"
+                  class="font-mono font-bold text-slate-800 bg-slate-100 px-1.5 py-0.5 rounded">Đang lấy...</code>
                 <span class="mx-1.5 text-slate-300">|</span>
-                IP Hội trường đã lưu: <code id="saved-hall-ip" class="font-mono font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">Chưa lưu</code>
+                IP Hội trường đã lưu: <code id="saved-hall-ip"
+                  class="font-mono font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">Chưa lưu</code>
               </p>
             </div>
           </div>
           <div class="flex items-center gap-2.5">
-            <button onclick="captureAndSaveCurrentIp()" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 shadow-sm transition">
+            <button onclick="captureAndSaveCurrentIp()"
+              class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 shadow-sm transition">
               <i data-lucide="check-circle-2" class="w-4 h-4"></i> Lấy & Lưu IP Wi-Fi Hội trường
             </button>
             <label class="inline-flex items-center cursor-pointer gap-2 bg-slate-100 px-3 py-2 rounded-xl">
-              <input type="checkbox" id="toggle-wifi-required" onchange="toggleWifiRequired(this.checked)" class="sr-only peer" checked>
-              <div class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all relative peer-checked:bg-emerald-600"></div>
+              <input type="checkbox" id="toggle-wifi-required" onchange="toggleWifiRequired(this.checked)"
+                class="sr-only peer" checked>
+              <div
+                class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all relative peer-checked:bg-emerald-600">
+              </div>
               <span class="text-xs font-semibold text-slate-700">Bắt buộc Wi-Fi</span>
             </label>
           </div>
@@ -205,19 +211,29 @@
             <div>
               <div class="flex items-center gap-2">
                 <h2 id="viewing-session-title" class="text-base font-bold text-slate-900">Sơ đồ hội trường: --</h2>
-                <span id="viewing-session-live-badge" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">ĐANG MỞ QR</span>
+                <span id="viewing-session-live-badge"
+                  class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">ĐANG
+                  MỞ QR</span>
               </div>
-              <p class="text-xs text-slate-500 mt-1">Hỗ trợ đồng thời quét QR tại bàn (3 Tổ) và quét QR chung. Mỗi thiết bị chỉ được điểm danh 1 trong 2 hình thức.</p>
+              <p class="text-xs text-slate-500 mt-1">Hỗ trợ đồng thời quét QR tại bàn (3 Tổ) và quét QR chung. Mỗi thiết
+                bị chỉ được điểm danh 1 trong 2 hình thức.</p>
             </div>
 
             <div class="flex flex-wrap items-center gap-3">
-              <div class="flex items-center gap-3 text-xs font-medium bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
-                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-200 border border-slate-300"></span> Ghế trống (<b id="stat-empty">0</b>)</span>
-                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-500"></span> Đúng giờ (<b id="stat-ontime">0</b>)</span>
-                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-500"></span> Muộn (<b id="stat-late">0</b>)</span>
-                <span class="flex items-center gap-1.5 text-blue-700 font-bold pl-2 border-l border-slate-300">Tổng có mặt: <b id="stat-total-present">0</b></span>
+              <div
+                class="flex items-center gap-3 text-xs font-medium bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+                <span class="flex items-center gap-1.5"><span
+                    class="w-3 h-3 rounded bg-slate-200 border border-slate-300"></span> Ghế trống (<b
+                    id="stat-empty">0</b>)</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-500"></span> Đúng giờ
+                  (<b id="stat-ontime">0</b>)</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-500"></span> Muộn (<b
+                    id="stat-late">0</b>)</span>
+                <span class="flex items-center gap-1.5 text-blue-700 font-bold pl-2 border-l border-slate-300">Tổng có
+                  mặt: <b id="stat-total-present">0</b></span>
               </div>
-              <button onclick="openManualCheckinModal()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition">
+              <button onclick="openManualCheckinModal()"
+                class="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition">
                 <i data-lucide="user-plus" class="w-4 h-4"></i> Điểm danh bổ sung
               </button>
             </div>
@@ -226,19 +242,22 @@
           <div class="my-5 bg-slate-50 border border-slate-200 rounded-2xl p-4">
             <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
               <div class="md:col-span-3 flex items-center justify-center">
-                <div class="w-full py-2.5 px-3 rounded-xl bg-amber-900 text-amber-100 border-2 border-amber-700 text-center shadow-xs">
+                <div
+                  class="w-full py-2.5 px-3 rounded-xl bg-amber-900 text-amber-100 border-2 border-amber-700 text-center shadow-xs">
                   <div class="flex items-center justify-center gap-1.5 text-xs font-extrabold uppercase tracking-wider">
                     <i data-lucide="mic" class="w-4 h-4 text-amber-300"></i> Bục phát biểu
                   </div>
                 </div>
               </div>
               <div class="md:col-span-6">
-                <div class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-red-800 via-red-700 to-red-800 text-amber-200 text-center font-extrabold text-xs sm:text-sm uppercase tracking-widest shadow-sm border border-red-900/30">
+                <div
+                  class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-red-800 via-red-700 to-red-800 text-amber-200 text-center font-extrabold text-xs sm:text-sm uppercase tracking-widest shadow-sm border border-red-900/30">
                   ★ MÀN HÌNH LED / PHÔNG HỘI NGHỊ ★
                 </div>
               </div>
               <div class="md:col-span-3 flex items-center justify-center">
-                <div class="w-full py-2.5 px-3 rounded-xl bg-slate-800 text-slate-200 border border-slate-700 text-center shadow-xs">
+                <div
+                  class="w-full py-2.5 px-3 rounded-xl bg-slate-800 text-slate-200 border border-slate-700 text-center shadow-xs">
                   <div class="flex items-center justify-center gap-1.5 text-xs font-bold uppercase tracking-wider">
                     <i data-lucide="award" class="w-4 h-4 text-amber-400"></i> Đoàn Chủ tịch
                   </div>
@@ -258,47 +277,55 @@
                   <i data-lucide="qr-code" class="w-4 h-4"></i>
                 </span>
                 <div>
-                  <h3 class="text-sm font-bold text-slate-900">Danh sách Điểm danh qua Mã QR Chung (<span id="stat-general-count">0</span> đại biểu)</h3>
-                  <p class="text-[11px] text-slate-500">Các đại biểu quét mã QR tổng (không cố định vị trí bàn ghế). Bấm vào thẻ để xem hoặc hủy điểm danh.</p>
+                  <h3 class="text-sm font-bold text-slate-900">Danh sách Điểm danh qua Mã QR Chung (<span
+                      id="stat-general-count">0</span> đại biểu)</h3>
+                  <p class="text-[11px] text-slate-500">Các đại biểu quét mã QR tổng (không cố định vị trí bàn ghế). Bấm
+                    vào thẻ để xem hoặc hủy điểm danh.</p>
                 </div>
               </div>
-              <button onclick="openGeneralQrModal()" class="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold rounded-lg flex items-center gap-1.5">
+              <button onclick="openGeneralQrModal()"
+                class="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold rounded-lg flex items-center gap-1.5">
                 <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i> Mở mã QR chung
               </button>
             </div>
-            <div id="general-checkin-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5"></div>
+            <div id="general-checkin-grid"
+              class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5"></div>
           </div>
         </div>
       </div>
-      <!-- TAB 2: THỐNG KÊ & BÁO CÁO THEO DANH MỤC HỘI NGHỊ -->
+
+      <!-- TAB 2: THỐNG KÊ & BÁO CÁO -->
       <div id="admin-tab-reports" class="hidden space-y-6">
-        <!-- Thanh lọc Hội nghị & Phiên -->
-        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div
+          class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Chọn Cuộc Hội nghị cần báo cáo</label>
-              <select id="report-select-conf" onchange="handleReportConfChange(this.value)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-900 outline-none focus:ring-2 focus:ring-red-500"></select>
+              <select id="report-select-conf" onchange="handleReportConfChange(this.value)"
+                class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-900 outline-none focus:ring-2 focus:ring-red-500"></select>
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Phạm vi thống kê (Phiên)</label>
-              <select id="report-select-session" onchange="renderReportsDashboard()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-900 outline-none focus:ring-2 focus:ring-red-500">
+              <select id="report-select-session" onchange="renderReportsDashboard()"
+                class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-900 outline-none focus:ring-2 focus:ring-red-500">
                 <option value="ALL">Tất cả các phiên trong hội nghị</option>
               </select>
             </div>
           </div>
           <div class="flex items-center gap-2.5">
-            <button onclick="exportDetailedReportExcel()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl flex items-center gap-2 shadow-sm transition">
+            <button onclick="exportDetailedReportExcel()"
+              class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl flex items-center gap-2 shadow-sm transition">
               <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Xuất Báo cáo Excel (2 Sheet)
             </button>
           </div>
         </div>
 
-        <!-- 4 Thẻ KPI Tổng quan -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold uppercase text-slate-500">Tổng lượt có mặt</span>
-              <span class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><i data-lucide="users" class="w-4 h-4"></i></span>
+              <span class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><i
+                  data-lucide="users" class="w-4 h-4"></i></span>
             </div>
             <div id="rep-kpi-total" class="text-2xl font-black text-slate-900 mt-2">0</div>
             <p id="rep-kpi-sub-method" class="text-xs text-slate-500 mt-1">0 tại bàn • 0 QR chung</p>
@@ -307,7 +334,8 @@
           <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold uppercase text-emerald-700">Đi đúng giờ</span>
-              <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="check-circle-2" class="w-4 h-4"></i></span>
+              <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i
+                  data-lucide="check-circle-2" class="w-4 h-4"></i></span>
             </div>
             <div id="rep-kpi-ontime" class="text-2xl font-black text-emerald-700 mt-2">0</div>
             <p id="rep-kpi-ontime-pct" class="text-xs text-slate-500 mt-1">Chiếm 0% tổng số</p>
@@ -316,7 +344,8 @@
           <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold uppercase text-amber-700">Điểm danh muộn</span>
-              <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="clock" class="w-4 h-4"></i></span>
+              <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i
+                  data-lucide="clock" class="w-4 h-4"></i></span>
             </div>
             <div id="rep-kpi-late" class="text-2xl font-black text-amber-600 mt-2">0</div>
             <p id="rep-kpi-late-pct" class="text-xs text-slate-500 mt-1">Chiếm 0% tổng số</p>
@@ -325,23 +354,27 @@
           <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold uppercase text-red-700">Đơn vị / Chi bộ dự</span>
-              <span class="w-8 h-8 rounded-lg bg-red-50 text-red-600 flex items-center justify-center"><i data-lucide="building-2" class="w-4 h-4"></i></span>
+              <span class="w-8 h-8 rounded-lg bg-red-50 text-red-600 flex items-center justify-center"><i
+                  data-lucide="building-2" class="w-4 h-4"></i></span>
             </div>
             <div id="rep-kpi-units" class="text-2xl font-black text-red-700 mt-2">0 / 50</div>
             <p class="text-xs text-slate-500 mt-1">Đầu mối trực thuộc Đảng ủy</p>
           </div>
         </div>
 
-        <!-- Bảng Thống kê theo từng Đơn vị / Chi bộ -->
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
             <div>
               <h3 class="text-base font-bold text-slate-900">Thống kê quân số theo từng Đơn vị / Chi bộ</h3>
-              <p class="text-xs text-slate-500 mt-0.5">Tự động tổng hợp số đại biểu tham dự của từng chi/đảng bộ, cơ quan thuộc xã Quảng Hà.</p>
+              <p class="text-xs text-slate-500 mt-0.5">Tự động tổng hợp số đại biểu tham dự của từng chi/đảng bộ, cơ
+                quan thuộc xã Quảng Hà.</p>
             </div>
             <div class="flex items-center gap-2">
-              <input type="text" id="rep-search-unit" oninput="renderReportsDashboard()" placeholder="Tìm tên chi bộ, đơn vị..." class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-red-500" />
-              <select id="rep-filter-unit-status" onchange="renderReportsDashboard()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold outline-none">
+              <input type="text" id="rep-search-unit" oninput="renderReportsDashboard()"
+                placeholder="Tìm tên chi bộ, đơn vị..."
+                class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-red-500" />
+              <select id="rep-filter-unit-status" onchange="renderReportsDashboard()"
+                class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold outline-none">
                 <option value="ALL">Tất cả đơn vị</option>
                 <option value="PRESENT">Đơn vị có người dự</option>
                 <option value="ABSENT">Đơn vị chưa có người dự</option>
@@ -361,47 +394,53 @@
                   <th class="py-3 px-3 w-48">Danh sách đại biểu</th>
                 </tr>
               </thead>
-              <tbody id="rep-units-tbody" class="divide-y divide-slate-100 text-xs">
-                <!-- Render bằng JS -->
-              </tbody>
+              <tbody id="rep-units-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
             </table>
           </div>
         </div>
       </div>
 
-      <!-- TAB 2: IN TEM QR CỐ ĐỊNH & QR CHUNG -->
+      <!-- TAB 3: IN TEM QR CỐ ĐỊNH & QR CHUNG -->
       <div id="admin-tab-qr" class="hidden space-y-5">
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 no-print">
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
             <div class="lg:col-span-2">
-              <label class="block text-xs font-bold text-slate-700 mb-1">URL Gốc trang điểm danh</label>
-              <input type="text" id="qr-base-url" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono" />
+              <label class="block text-xs font-bold text-slate-700 mb-1">URL Trang Điểm danh Đại biểu
+                (`checkin.html`)</label>
+              <input type="text" id="qr-base-url"
+                class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono" />
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Loại tem QR cần in</label>
-              <select id="qr-filter-row" onchange="generateQrPrintSheet()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold">
+              <select id="qr-filter-row" onchange="generateQrPrintSheet()"
+                class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold">
                 <option value="ALL">Tất cả các Dãy + QR Chung</option>
               </select>
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Số bàn mỗi dãy</label>
-              <input type="number" id="qr-tables-per-row" min="1" max="30" value="11" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold" />
+              <input type="number" id="qr-tables-per-row" min="1" max="30" value="11"
+                class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold" />
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Số ghế mỗi bàn</label>
-              <input type="number" id="qr-seats-per-table" min="1" max="15" value="4" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold" />
+              <input type="number" id="qr-seats-per-table" min="1" max="15" value="4"
+                class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold" />
             </div>
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-3 mt-4 pt-3 border-t border-slate-100">
             <p class="text-xs text-slate-500">
-              * Bao gồm <b>Mã QR Điểm danh Chung</b> (<code>?mode=general</code>) và bộ tem từng ghế (<code>?seat=D1_B01_G01</code>).
+              * Bao gồm <b>Mã QR Điểm danh Chung</b> (<code>checkin.html?mode=general</code>) và bộ tem từng ghế
+              (<code>checkin.html?seat=D1_B01_G01</code>).
             </p>
             <div class="flex items-center gap-2.5">
-              <button onclick="generateQrPrintSheet()" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl flex items-center gap-2">
+              <button onclick="generateQrPrintSheet()"
+                class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl flex items-center gap-2">
                 <i data-lucide="refresh-cw" class="w-4 h-4"></i> Cập nhật danh sách tem
               </button>
-              <button onclick="window.print()" class="px-4 py-2 bg-red-700 hover:bg-red-800 text-white text-xs font-semibold rounded-xl flex items-center gap-2 shadow-sm">
+              <button onclick="window.print()"
+                class="px-4 py-2 bg-red-700 hover:bg-red-800 text-white text-xs font-semibold rounded-xl flex items-center gap-2 shadow-sm">
                 <i data-lucide="printer" class="w-4 h-4"></i> In Tem QR (A4)
               </button>
             </div>
@@ -413,33 +452,48 @@
         </div>
       </div>
 
-      <!-- TAB 3: CẤU HÌNH SƠ ĐỒ 3 TỔ & WI-FI -->
+      <!-- TAB 4: CẤU HÌNH SƠ ĐỒ 3 TỔ & WI-FI -->
       <div id="admin-tab-settings" class="hidden max-w-2xl mx-auto">
         <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-5">
-          <h2 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-3">Cấu hình Quy mô 3 Tổ (Dãy) & Mạng Wi-Fi Hội trường</h2>
-          
+          <h2 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-3">Cấu hình Quy mô 3 Tổ (Dãy) &
+            Mạng Wi-Fi Hội trường</h2>
+
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Số Dãy (Tổ) dọc</label>
-              <input type="number" id="cfg-rows-count" min="1" max="6" value="3" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
+              <input type="number" id="cfg-rows-count" min="1" max="6" value="3"
+                class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Số Bàn mỗi Dãy</label>
-              <input type="number" id="cfg-tables-per-row" min="1" max="30" value="11" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
+              <input type="number" id="cfg-tables-per-row" min="1" max="30" value="11"
+                class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Số Ghế mỗi Bàn</label>
-              <input type="number" id="cfg-seats-per-table" min="1" max="15" value="4" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
+              <input type="number" id="cfg-seats-per-table" min="1" max="15" value="4"
+                class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
             </div>
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Danh sách IP Public Wi-Fi Hội trường (cách nhau bởi dấu phẩy)</label>
-            <input type="text" id="cfg-allowed-ips" placeholder="Ví dụ: 14.247.185.211, 113.190.22.10" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+            <label class="block text-xs font-bold text-slate-700 mb-1">Danh sách IP Public Wi-Fi Hội trường (cách nhau
+              bởi dấu phẩy)</label>
+            <input type="text" id="cfg-allowed-ips" placeholder="Ví dụ: 14.247.185.211, 113.190.22.10"
+              class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+          </div>
+          <div class="flex items-center justify-between bg-amber-50/70 border border-amber-200 rounded-xl p-3.5">
+            <div>
+              <div class="text-xs font-bold text-slate-800">Cảnh báo khi đơn vị đã có người điểm danh</div>
+              <p class="text-[11px] text-slate-500 mt-0.5">Nhắc nhở đại biểu nếu chi bộ/đơn vị đó đã có người điểm danh
+                trước đó (vẫn cho phép tiếp tục nếu xác nhận).</p>
+            </div>
+            <input type="checkbox" id="cfg-warn-dup-unit" checked class="w-4 h-4 accent-red-700 cursor-pointer" />
           </div>
 
           <div class="pt-3 flex justify-end">
-            <button onclick="saveSystemConfig()" class="px-5 py-2.5 bg-red-700 hover:bg-red-800 text-white text-sm font-semibold rounded-xl shadow-sm transition">
+            <button onclick="saveSystemConfig()"
+              class="px-5 py-2.5 bg-red-700 hover:bg-red-800 text-white text-sm font-semibold rounded-xl shadow-sm transition">
               Lưu cấu hình hệ thống
             </button>
           </div>
@@ -449,25 +503,31 @@
   </div>
 
   <!-- MODALS -->
-  <div id="modal-new-conf" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="modal-new-conf"
+    class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h3 class="text-base font-bold text-slate-900">Tạo Cuộc Hội nghị Mới</h3>
-        <button onclick="closeModal('modal-new-conf')" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button onclick="closeModal('modal-new-conf')" class="text-slate-400 hover:text-slate-700"><i data-lucide="x"
+            class="w-5 h-5"></i></button>
       </div>
       <div class="space-y-3">
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Tên cuộc hội nghị <span class="text-red-600">*</span></label>
-          <input type="text" id="new-conf-title" placeholder="Ví dụ: Hội nghị tập huấn Sổ tay đảng viên điện tử" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
+          <label class="block text-xs font-bold text-slate-700 mb-1">Tên cuộc hội nghị <span
+              class="text-red-600">*</span></label>
+          <input type="text" id="new-conf-title" placeholder="Ví dụ: Hội nghị tập huấn Sổ tay đảng viên điện tử"
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Ngày tổ chức</label>
-            <input type="date" id="new-conf-date" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
+            <input type="date" id="new-conf-date"
+              class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Hình thức tổ chức</label>
-            <select id="new-conf-type" onchange="toggleNewConfAfternoon(this.value)" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-medium">
+            <select id="new-conf-type" onchange="toggleNewConfAfternoon(this.value)"
+              class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-medium">
               <option value="single">1 Phiên (Buổi Sáng / Nửa ngày)</option>
               <option value="fullday">Cả ngày (Phiên Sáng + Phiên Chiều)</option>
             </select>
@@ -478,15 +538,18 @@
           <div class="grid grid-cols-3 gap-2.5">
             <div>
               <label class="block text-[11px] font-semibold text-slate-600 mb-1">Giờ mở cổng</label>
-              <input type="time" id="new-conf-s1-time" value="07:30" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-mono font-bold" />
+              <input type="time" id="new-conf-s1-time" value="07:30"
+                class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-mono font-bold" />
             </div>
             <div>
               <label class="block text-[11px] font-semibold text-slate-600 mb-1">Đúng giờ (phút)</label>
-              <input type="number" id="new-conf-s1-ontime" value="15" min="1" max="120" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-semibold" />
+              <input type="number" id="new-conf-s1-ontime" value="15" min="1" max="120"
+                class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-semibold" />
             </div>
             <div>
               <label class="block text-[11px] font-semibold text-slate-600 mb-1">Đóng cổng (phút)</label>
-              <input type="number" id="new-conf-s1-cutoff" value="25" min="2" max="180" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-semibold" />
+              <input type="number" id="new-conf-s1-cutoff" value="25" min="2" max="180"
+                class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-semibold" />
             </div>
           </div>
         </div>
@@ -495,97 +558,122 @@
           <div class="grid grid-cols-3 gap-2.5">
             <div>
               <label class="block text-[11px] font-semibold text-slate-600 mb-1">Giờ mở cổng</label>
-              <input type="time" id="new-conf-s2-time" value="13:30" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-mono font-bold" />
+              <input type="time" id="new-conf-s2-time" value="13:30"
+                class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-mono font-bold" />
             </div>
             <div>
               <label class="block text-[11px] font-semibold text-slate-600 mb-1">Đúng giờ (phút)</label>
-              <input type="number" id="new-conf-s2-ontime" value="15" min="1" max="120" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-semibold" />
+              <input type="number" id="new-conf-s2-ontime" value="15" min="1" max="120"
+                class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-semibold" />
             </div>
             <div>
               <label class="block text-[11px] font-semibold text-slate-600 mb-1">Đóng cổng (phút)</label>
-              <input type="number" id="new-conf-s2-cutoff" value="25" min="2" max="180" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-semibold" />
+              <input type="number" id="new-conf-s2-cutoff" value="25" min="2" max="180"
+                class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-semibold" />
             </div>
           </div>
         </div>
       </div>
       <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
-        <button onclick="closeModal('modal-new-conf')" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Hủy</button>
-        <button onclick="createNewConference()" class="px-5 py-2 bg-red-700 hover:bg-red-800 text-white text-sm font-semibold rounded-xl shadow-sm">Tạo & Kích hoạt ngay</button>
+        <button onclick="closeModal('modal-new-conf')"
+          class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Hủy</button>
+        <button onclick="createNewConference()"
+          class="px-5 py-2 bg-red-700 hover:bg-red-800 text-white text-sm font-semibold rounded-xl shadow-sm">Tạo & Kích
+          hoạt ngay</button>
       </div>
     </div>
   </div>
 
-  <div id="modal-new-session" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="modal-new-session"
+    class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h3 id="modal-session-title" class="text-base font-bold text-slate-900">Thêm Phiên Điểm danh Mới</h3>
-        <button onclick="closeModal('modal-new-session')" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button onclick="closeModal('modal-new-session')" class="text-slate-400 hover:text-slate-700"><i data-lucide="x"
+            class="w-5 h-5"></i></button>
       </div>
       <input type="hidden" id="edit-session-id" value="" />
       <div class="space-y-3">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Tên phiên điểm danh</label>
-          <input type="text" id="sess-name" placeholder="Ví dụ: Phiên Chiều / Phiên Khai mạc" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
+          <input type="text" id="sess-name" placeholder="Ví dụ: Phiên Chiều / Phiên Khai mạc"
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
         </div>
         <div class="grid grid-cols-3 gap-2.5">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Giờ mở cổng</label>
-            <input type="time" id="sess-start-time" value="13:30" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm font-mono font-bold" />
+            <input type="time" id="sess-start-time" value="13:30"
+              class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm font-mono font-bold" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Đúng giờ (p)</label>
-            <input type="number" id="sess-ontime-min" value="15" min="1" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm font-semibold" />
+            <input type="number" id="sess-ontime-min" value="15" min="1"
+              class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm font-semibold" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Đóng cổng (p)</label>
-            <input type="number" id="sess-cutoff-min" value="25" min="2" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm font-semibold" />
+            <input type="number" id="sess-cutoff-min" value="25" min="2"
+              class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm font-semibold" />
           </div>
         </div>
       </div>
       <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
-        <button onclick="closeModal('modal-new-session')" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Hủy</button>
-        <button onclick="saveSessionForm()" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl">Lưu thông tin phiên</button>
+        <button onclick="closeModal('modal-new-session')"
+          class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Hủy</button>
+        <button onclick="saveSessionForm()"
+          class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl">Lưu thông tin
+          phiên</button>
       </div>
     </div>
   </div>
 
-  <div id="modal-seat-detail" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="modal-seat-detail"
+    class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h3 id="modal-seat-header" class="text-base font-bold text-slate-900">Chi tiết vị trí</h3>
-        <button onclick="closeModal('modal-seat-detail')" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button onclick="closeModal('modal-seat-detail')" class="text-slate-400 hover:text-slate-700"><i data-lucide="x"
+            class="w-5 h-5"></i></button>
       </div>
       <div id="modal-seat-body" class="space-y-3"></div>
     </div>
   </div>
 
-  <div id="modal-general-qr" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="modal-general-qr"
+    class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 text-center space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <span class="px-2.5 py-1 rounded-full bg-red-100 text-red-700 text-xs font-extrabold uppercase">Mã QR Điểm danh Chung</span>
-        <button onclick="closeModal('modal-general-qr')" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <span class="px-2.5 py-1 rounded-full bg-red-100 text-red-700 text-xs font-extrabold uppercase">Mã QR Điểm danh
+          Chung</span>
+        <button onclick="closeModal('modal-general-qr')" class="text-slate-400 hover:text-slate-700"><i data-lucide="x"
+            class="w-5 h-5"></i></button>
       </div>
       <div>
         <h3 id="modal-general-qr-conf" class="text-sm font-extrabold text-slate-900">Đảng ủy xã Quảng Hà</h3>
-        <p class="text-xs text-slate-500 mt-1">Đại biểu quét mã này (hoặc quét mã QR tại bàn ngồi) để điểm danh trong 15 phút đầu giờ.</p>
+        <p class="text-xs text-slate-500 mt-1">Đại biểu quét mã này (hoặc quét mã QR tại bàn ngồi) để điểm danh trong 15
+          phút đầu giờ.</p>
       </div>
       <div class="flex justify-center py-2">
         <div id="general-qr-canvas" class="p-4 bg-white border-2 border-slate-900 rounded-2xl shadow-sm"></div>
       </div>
       <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-        <input type="text" id="general-qr-link-input" readonly class="w-full bg-transparent text-center text-xs font-mono text-slate-700 outline-none" />
+        <input type="text" id="general-qr-link-input" readonly
+          class="w-full bg-transparent text-center text-xs font-mono text-slate-700 outline-none" />
       </div>
       <div class="flex gap-2">
-        <button onclick="copyGeneralQrLink()" class="flex-1 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5">
+        <button onclick="copyGeneralQrLink()"
+          class="flex-1 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5">
           <i data-lucide="copy" class="w-4 h-4"></i> Sao chép Link gửi Zalo
         </button>
-        <button onclick="closeModal('modal-general-qr')" class="px-4 py-2.5 bg-slate-100 text-slate-700 text-xs font-semibold rounded-xl">Đóng</button>
+        <button onclick="closeModal('modal-general-qr')"
+          class="px-4 py-2.5 bg-slate-100 text-slate-700 text-xs font-semibold rounded-xl">Đóng</button>
       </div>
     </div>
   </div>
 
   <datalist id="quang-ha-units"></datalist>
 
-  <script type="module" src="./js/app.js"></script>
+  <script type="module" src="./js/main.js"></script>
 </body>
+
 </html>

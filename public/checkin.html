@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>Điểm danh Hội nghị - Đảng ủy xã Quảng Hà</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body class="min-h-screen bg-gradient-to-b from-red-50 via-white to-slate-100 flex flex-col items-center justify-center p-4">
+
+  <div class="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+    <div class="bg-red-700 text-white px-5 py-4 text-center relative">
+      <div class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-red-800/80 mb-2 border border-red-500/40">
+        <i data-lucide="qr-code" class="w-5 h-5 text-amber-300"></i>
+      </div>
+      <h1 class="text-base font-bold uppercase tracking-wide">Điểm Danh Hội Nghị</h1>
+      <p id="guest-conf-title" class="text-xs text-red-100 mt-1 line-clamp-2 font-medium">Đang tải thông tin hội nghị...</p>
+    </div>
+
+    <div class="bg-slate-900 text-white px-5 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="text-xs text-slate-300 uppercase font-semibold">Hình thức:</span>
+      </div>
+      <span id="guest-seat-label" class="text-xs sm:text-sm font-extrabold text-amber-400 tracking-wider text-right">--</span>
+    </div>
+
+    <div id="guest-session-banner" class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs">
+      <div>
+        <span class="text-slate-500">Phiên:</span>
+        <strong id="guest-session-name" class="text-slate-800 ml-1">--</strong>
+      </div>
+      <div id="guest-time-badge" class="px-2.5 py-1 rounded-full font-bold bg-slate-200 text-slate-700">
+        Đang kiểm tra giờ...
+      </div>
+    </div>
+
+    <div id="guest-body" class="p-5">
+      <div class="flex flex-col items-center justify-center py-8 text-slate-400">
+        <i data-lucide="loader-2" class="w-8 h-8 animate-spin text-red-600 mb-2"></i>
+        <p class="text-sm">Đang đồng bộ dữ liệu hội trường...</p>
+      </div>
+    </div>
+  </div>
+
+  <p class="text-[11px] text-slate-400 mt-4 text-center">Hệ thống Điểm danh Trực tuyến • Đảng ủy xã Quảng Hà</p>
+  <datalist id="quang-ha-units"></datalist>
+
+  <script type="module" src="./js/guest.js"></script>
+</body>
+</html>

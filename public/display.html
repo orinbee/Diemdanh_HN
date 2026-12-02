@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0" />
+  <title>Màn hình Điểm danh Hội nghị - Đảng ủy xã Quảng Hà</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link rel="stylesheet" href="./css/style.css" />
+  <style>
+    body {
+      background: radial-gradient(circle at top, #7f1d1d 0%, #450a0a 45%, #0f172a 100%);
+    }
+  </style>
+</head>
+<body class="min-h-screen text-white flex flex-col justify-between p-4 sm:p-6 lg:p-8 select-none overflow-x-hidden">
+
+  <!-- HEADER: KHÁNH TIẾT ĐẢNG ỦY -->
+  <header class="flex flex-col lg:flex-row items-center justify-between gap-4 border-b border-red-400/20 pb-5">
+    <div class="flex items-center gap-4 text-center lg:text-left">
+      <div class="w-14 h-14 rounded-2xl bg-amber-400 text-red-900 flex items-center justify-center shadow-lg shrink-0 font-black text-2xl">
+        ★
+      </div>
+      <div>
+        <p class="text-xs sm:text-sm font-bold uppercase tracking-[0.2em] text-amber-300">
+          Đảng bộ xã Quảng Hà • Hệ thống Điểm danh Trực tuyến
+        </p>
+        <h1 id="disp-conf-title" class="text-xl sm:text-2xl lg:text-3xl font-extrabold uppercase tracking-wide text-white mt-1">
+          Đang tải thông tin hội nghị...
+        </h1>
+      </div>
+    </div>
+
+    <!-- Đồng hồ thực & Nút Toàn màn hình -->
+    <div class="flex items-center gap-3 shrink-0">
+      <div class="bg-black/40 border border-white/15 rounded-2xl px-4 py-2.5 text-right">
+        <div id="disp-date" class="text-xs text-red-200 font-medium">--/--/----</div>
+        <div id="disp-live-clock" class="text-2xl sm:text-3xl font-mono font-black text-amber-300 tracking-wider">--:--:--</div>
+      </div>
+      <button onclick="toggleFullScreen()" title="Phóng to toàn màn hình LED (F11)" class="p-3.5 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 text-white transition">
+        <i data-lucide="maximize" class="w-6 h-6"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT: 2 CỘT (TRÁI: QR CHUNG + ĐẾM NGƯỢC | PHẢI: TIẾN ĐỘ 3 TỔ & TỔNG QUÂN SỐ) -->
+  <main class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 my-auto py-6 items-stretch">
+
+    <!-- CỘT TRÁI (5 PHẦN): MÃ QR ĐIỂM DANH CHUNG & TRẠNG THÁI THỜI GIAN -->
+    <div class="lg:col-span-5 bg-white text-slate-900 rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col items-center justify-between text-center border-4 border-amber-400">
+      <div>
+        <span class="inline-block px-3.5 py-1 rounded-full bg-red-100 text-red-700 text-xs font-extrabold uppercase tracking-wider">
+          Quét mã để điểm danh
+        </span>
+        <h2 id="disp-session-name" class="text-xl sm:text-2xl font-black text-slate-900 mt-2">Phiên họp: --</h2>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">
+          Đại biểu kết nối <b>Wi-Fi Hội trường</b>, quét mã dưới đây (hoặc mã QR dán tại bàn ngồi)
+        </p>
+      </div>
+
+      <!-- Khung QR Chung cỡ lớn -->
+      <div class="my-5 p-4 bg-white rounded-3xl border-2 border-slate-900 shadow-md">
+        <div id="disp-general-qr"></div>
+      </div>
+
+      <!-- Hộp đếm ngược trạng thái cổng điểm danh -->
+      <div id="disp-timer-box" class="w-full rounded-2xl p-4 bg-slate-100 border border-slate-200">
+        <div id="disp-timer-status" class="text-xs font-bold uppercase tracking-wider text-slate-500">Đang đồng bộ giờ máy chủ...</div>
+        <div id="disp-timer-countdown" class="text-2xl sm:text-3xl font-black text-slate-900 mt-1 font-mono">--:--</div>
+      </div>
+    </div>
+
+    <!-- CỘT PHẢI (7 PHẦN): SỐ LIỆU TỔNG QUAN & TIẾN ĐỘ 3 TỔ -->
+    <div class="lg:col-span-7 flex flex-col justify-between gap-6">
+
+      <!-- 3 Thẻ chỉ số lớn -->
+      <div class="grid grid-cols-3 gap-4">
+        <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-3xl p-5 text-center">
+          <div class="text-xs sm:text-sm font-bold uppercase tracking-wider text-red-200">Tổng có mặt</div>
+          <div id="disp-stat-total" class="text-4xl sm:text-5xl lg:text-6xl font-black text-amber-300 mt-2">0</div>
+          <div id="disp-stat-breakdown" class="text-xs text-slate-300 mt-2">0 tại bàn • 0 QR chung</div>
+        </div>
+
+        <div class="bg-emerald-500/20 backdrop-blur-md border border-emerald-400/30 rounded-3xl p-5 text-center">
+          <div class="text-xs sm:text-sm font-bold uppercase tracking-wider text-emerald-300">Đúng giờ</div>
+          <div id="disp-stat-ontime" class="text-4xl sm:text-5xl lg:text-6xl font-black text-emerald-400 mt-2">0</div>
+          <div id="disp-stat-ontime-pct" class="text-xs text-emerald-200 mt-2">0% đại biểu</div>
+        </div>
+
+        <div class="bg-amber-500/20 backdrop-blur-md border border-amber-400/30 rounded-3xl p-5 text-center">
+          <div class="text-xs sm:text-sm font-bold uppercase tracking-wider text-amber-300">Đi muộn</div>
+          <div id="disp-stat-late" class="text-4xl sm:text-5xl lg:text-6xl font-black text-amber-300 mt-2">0</div>
+          <div id="disp-stat-late-pct" class="text-xs text-amber-200 mt-2">0% đại biểu</div>
+        </div>
+      </div>
+
+      <!-- Tiến độ điểm danh tại bàn theo 3 Tổ (3 Dãy) -->
+      <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-3xl p-6 flex-1 flex flex-col justify-center space-y-5">
+        <div class="flex items-center justify-between border-b border-white/10 pb-3">
+          <h3 class="text-base sm:text-lg font-extrabold uppercase tracking-wide text-white flex items-center gap-2">
+            <i data-lucide="bar-chart-2" class="w-5 h-5 text-amber-300"></i> Tiến độ điểm danh theo 3 Tổ (Dãy bàn)
+          </h3>
+          <span id="disp-units-count" class="px-3 py-1 rounded-full bg-white/15 text-xs font-bold text-amber-200">
+            0 đơn vị đã điểm danh
+          </span>
+        </div>
+
+        <div id="disp-rows-progress" class="space-y-4">
+          <!-- Render tự động 3 Tổ bằng JS -->
+        </div>
+      </div>
+
+      <!-- Dải thông báo đại biểu vừa điểm danh (Realtime Ticker) -->
+      <div class="bg-black/40 border border-white/15 rounded-2xl px-5 py-3.5 flex items-center gap-3">
+        <span class="px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 text-xs font-black uppercase shrink-0 animate-pulse">
+          Mới nhất
+        </span>
+        <div id="disp-latest-checkin" class="text-sm sm:text-base font-semibold text-white truncate">
+          Đang chờ đại biểu quét mã điểm danh...
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="text-center text-xs text-red-200/70 pt-2">
+    Lưu ý: Mỗi đại biểu chỉ sử dụng 01 thiết bị cá nhân để quét mã QR tại bàn hoặc mã QR chung trên màn hình.
+  </footer>
+
+  <script type="module" src="./js/display.js"></script>
+</body>
+</html>
