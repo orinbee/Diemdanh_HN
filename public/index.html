@@ -23,7 +23,9 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
   <link rel="stylesheet" href="./css/style.css" />
+  
 </head>
 
 <body class="min-h-screen flex flex-col">
@@ -151,6 +153,9 @@
                   class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl flex items-center gap-2 shadow-sm transition">
                   <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Xuất Excel nhanh
                 </button>
+                <button onclick="openEditDocLinkModal()" class="px-4 py-2.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-sm font-semibold rounded-xl flex items-center gap-2 transition">
+  <i data-lucide="folder-open" class="w-4 h-4"></i> Tài liệu HN
+</button>
               </div>
             </div>
           </div>
@@ -238,7 +243,34 @@
               </button>
             </div>
           </div>
+          <!-- Khối Cảnh báo nhanh đơn vị chưa điểm danh -->
+<div id="absent-units-alert-box" class="my-4 bg-amber-50/90 border border-amber-300 rounded-2xl p-4 transition-all">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-amber-200/80">
+    <div class="flex items-center gap-2">
+      <span class="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0">
+        <i data-lucide="bell-ring" class="w-4 h-4"></i>
+      </span>
+      <div>
+        <h3 class="text-xs sm:text-sm font-extrabold text-amber-950">
+          Theo dõi đơn vị chưa điểm danh (<span id="absent-units-count">0</span> / 50 đầu mối)
+        </h3>
+        <p class="text-[11px] text-amber-800">Tự động cập nhật theo thời gian thực để Ban Tổ chức đôn đốc trước giờ họp.</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <button onclick="copyAbsentUnitsList()" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-2xs transition">
+        <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy danh sách đôn đốc
+      </button>
+      <button onclick="toggleAbsentUnitsCollapse()" id="btn-toggle-absent-list" class="px-3 py-1.5 bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-semibold rounded-xl">
+        Thu gọn
+      </button>
+    </div>
+  </div>
 
+  <div id="absent-units-tags-container" class="mt-3 flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1">
+    <!-- Render tự động danh sách thẻ đơn vị chưa có người điểm danh -->
+  </div>
+</div>
           <div class="my-5 bg-slate-50 border border-slate-200 rounded-2xl p-4">
             <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
               <div class="md:col-span-3 flex items-center justify-center">
@@ -317,7 +349,11 @@
               class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl flex items-center gap-2 shadow-sm transition">
               <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Xuất Báo cáo Excel (2 Sheet)
             </button>
+            <button onclick="exportDetailedReportWord()" class="px-4 py-2.5 bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold rounded-xl flex items-center gap-2 shadow-sm transition">
+  <i data-lucide="file-text" class="w-4 h-4"></i> Xuất Báo cáo Word (.docx)
+</button>
           </div>
+          
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -573,6 +609,16 @@
             </div>
           </div>
         </div>
+        <div class="bg-amber-50/70 p-3.5 rounded-xl border border-amber-200 space-y-2.5">
+  <label class="inline-flex items-center gap-2 cursor-pointer">
+    <input type="checkbox" id="new-conf-has-doc" onchange="toggleNewConfDocInput(this.checked)" class="w-4 h-4 accent-red-700 rounded cursor-pointer" />
+    <span class="text-xs font-bold text-slate-800">Hội nghị có đính kèm Tài liệu (Google Drive / Link)</span>
+  </label>
+  <div id="new-conf-doc-box" class="hidden">
+    <input type="url" id="new-conf-doc-url" placeholder="Dán đường link Google Drive hoặc PDF tài liệu tại đây..." class="w-full bg-white border border-amber-300 rounded-lg px-3 py-2 text-xs font-mono focus:ring-2 focus:ring-red-500 outline-none" />
+    <p class="text-[11px] text-amber-800 mt-1">* Lưu ý: Nhớ mở quyền chia sẻ <b>"Bất kỳ ai có đường liên kết đều có thể xem"</b> trên Google Drive.</p>
+  </div>
+</div>
       </div>
       <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
         <button onclick="closeModal('modal-new-conf')"
@@ -670,7 +716,29 @@
       </div>
     </div>
   </div>
-
+<div id="modal-conf-doc" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+      <h3 class="text-base font-bold text-slate-900">Tài liệu Phục vụ Hội nghị</h3>
+      <button onclick="closeModal('modal-conf-doc')" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <div class="space-y-3">
+      <label class="inline-flex items-center gap-2 cursor-pointer">
+        <input type="checkbox" id="edit-conf-has-doc" onchange="document.getElementById('edit-conf-doc-box').classList.toggle('hidden', !this.checked)" class="w-4 h-4 accent-red-700 rounded cursor-pointer" />
+        <span class="text-xs font-bold text-slate-800">Hiển thị liên kết tài liệu sau khi đại biểu điểm danh</span>
+      </label>
+      <div id="edit-conf-doc-box" class="hidden space-y-1.5">
+        <label class="block text-[11px] font-semibold text-slate-600">Đường dẫn tài liệu (Google Drive / Website)</label>
+        <input type="url" id="edit-conf-doc-url" placeholder="https://drive.google.com/..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono focus:ring-2 focus:ring-red-500 outline-none" />
+        <p class="text-[11px] text-slate-500">Đại biểu sẽ thấy nút mở tài liệu này ngay trên màn hình xác nhận điểm danh thành công.</p>
+      </div>
+    </div>
+    <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+      <button onclick="closeModal('modal-conf-doc')" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Hủy</button>
+      <button onclick="saveConfDocLink()" class="px-5 py-2 bg-red-700 hover:bg-red-800 text-white text-xs font-bold rounded-xl">Lưu thông tin</button>
+    </div>
+  </div>
+</div>
   <datalist id="quang-ha-units"></datalist>
 
   <script type="module" src="./js/main.js"></script>

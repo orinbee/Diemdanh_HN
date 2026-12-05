@@ -20,7 +20,9 @@ const modeParam = urlParams.get("mode");
 const isGeneralCheckin = modeParam === "general";
 const isSeatCheckin = Boolean(seatParam && seatParam.trim() !== "");
 
-// Hàm chuẩn hóa chuỗi để so sánh tên đơn vị chính xác
+// Cờ đánh dấu chỉ tự động bật popup tài liệu ngay sau khi vừa bấm Xác nhận điểm danh
+let shouldAutoOpenDocPopup = false;
+
 function normalizeUnitName(str) {
   return String(str || "")
     .toLowerCase()
@@ -28,7 +30,58 @@ function normalizeUnitName(str) {
     .trim();
 }
 
-// Tìm danh sách các đồng chí đã điểm danh thuộc cùng đơn vị trong phiên hiện tại
+function getSafeConfDocUrl(conf) {
+  const rawDocUrl = (conf?.has_doc && conf?.doc_url) ? String(conf.doc_url).trim() : "";
+  if (!rawDocUrl) return "";
+  return /^https?:\/\//i.test(rawDocUrl) ? rawDocUrl : `https://${rawDocUrl}`;
+}
+
+window.closeGuestDocPopup = function () {
+  const popup = document.getElementById("guest-doc-popup");
+  if (popup) popup.remove();
+};
+
+function showGuestDocPopup(conf, safeDocUrl) {
+  if (!safeDocUrl) return;
+  window.closeGuestDocPopup();
+
+  const modalHtml = `
+    <div id="guest-doc-popup" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
+      <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border-2 border-blue-600 text-center space-y-4 relative">
+        <button onclick="closeGuestDocPopup()" aria-label="Đóng" class="absolute top-3.5 right-3.5 p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+
+        <div class="w-16 h-16 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center mx-auto shadow-inner">
+          <i data-lucide="file-text" class="w-9 h-9"></i>
+        </div>
+
+        <div>
+          <span class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase tracking-wider">
+            Điểm danh thành công
+          </span>
+          <h3 class="text-lg font-black text-slate-900 mt-2">Tài liệu Phục vụ Hội nghị</h3>
+          <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+            Ban Tổ chức <b>${escapeHtml(conf?.title || "Hội nghị")}</b> đã đăng tải chương trình và tài liệu họp trực tuyến. Mời đồng chí truy cập để theo dõi:
+          </p>
+        </div>
+
+        <div class="pt-1 space-y-2.5">
+          <a href="${escapeHtml(safeDocUrl)}" target="_blank" rel="noopener noreferrer" onclick="closeGuestDocPopup()" class="w-full py-3 px-4 bg-blue-700 hover:bg-blue-800 text-white text-sm font-bold rounded-xl shadow-md flex items-center justify-center gap-2 transition">
+            <i data-lucide="external-link" class="w-4 h-4"></i> Mở xem Tài liệu Hội nghị
+          </a>
+          <button onclick="closeGuestDocPopup()" class="w-full py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition">
+            Để sau (Đóng thông báo)
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.body.insertAdjacentHTML("beforeend", modalHtml);
+  lucide.createIcons();
+}
+
 function findExistingMembersInUnit(unitName) {
   const targetNorm = normalizeUnitName(unitName);
   if (!targetNorm) return [];
@@ -55,7 +108,6 @@ function findExistingMembersInUnit(unitName) {
   return matches;
 }
 
-// Hiển thị cảnh báo ngay dưới ô nhập Đơn vị khi đại biểu vừa chọn xong
 window.checkUnitDuplicatePreview = function () {
   const unitInput = document.getElementById("guest-input-unit");
   const warnBox = document.getElementById("unit-duplicate-warning");
@@ -156,6 +208,22 @@ function renderGuestScreen() {
     const myRecord = isPrevGeneral ? generalData[deviceUsedKey] : seatsData[deviceUsedKey];
     const mySeatParsed = parseSeatCode(deviceUsedKey);
     const isLate = myRecord?.attendance_status === "late";
+    const safeDocUrl = getSafeConfDocUrl(conf);
+
+    const docSectionHtml = safeDocUrl ? `
+      <div class="bg-blue-50 border border-blue-200 rounded-xl p-3.5 text-left space-y-2.5">
+        <div class="flex items-center gap-2 text-blue-900">
+          <i data-lucide="file-text" class="w-4 h-4 text-blue-600 shrink-0"></i>
+          <span class="text-xs font-extrabold uppercase tracking-wide">Tài liệu phục vụ hội nghị</span>
+        </div>
+        <p class="text-[11px] text-blue-800 leading-relaxed">
+          Ban Tổ chức đã đính kèm chương trình và tài liệu hội nghị. Đồng chí bấm nút bên dưới để xem hoặc tải về máy:
+        </p>
+        <a href="${escapeHtml(safeDocUrl)}" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 px-4 bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold rounded-xl shadow-xs flex items-center justify-center gap-2 transition">
+          <i data-lucide="external-link" class="w-4 h-4"></i> Mở xem Tài liệu Hội nghị
+        </a>
+      </div>
+    ` : "";
 
     bodyEl.innerHTML = `
       <div class="text-center space-y-4 py-2">
@@ -169,6 +237,9 @@ function renderGuestScreen() {
           <h2 class="text-lg font-extrabold text-slate-900 mt-2">${escapeHtml(myRecord?.user_name || "Đại biểu")}</h2>
           <p class="text-xs font-medium text-slate-500 mt-0.5">${escapeHtml(myRecord?.unit || "")}</p>
         </div>
+
+        ${docSectionHtml}
+
         <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 text-left space-y-2 text-xs">
           <div class="flex justify-between"><span class="text-slate-500">Hình thức đã ghi nhận:</span><strong class="text-slate-900">${mySeatParsed.label}</strong></div>
           <div class="flex justify-between"><span class="text-slate-500">Thời gian quét:</span><strong class="font-mono text-slate-900">${myRecord?.checkin_time || "--:--"}</strong></div>
@@ -180,6 +251,12 @@ function renderGuestScreen() {
       </div>
     `;
     lucide.createIcons();
+
+    // Bật Popup gây chú ý ngay khi vừa điểm danh thành công
+    if (shouldAutoOpenDocPopup && safeDocUrl) {
+      shouldAutoOpenDocPopup = false;
+      showGuestDocPopup(conf, safeDocUrl);
+    }
     return;
   }
 
@@ -267,7 +344,6 @@ function renderGuestScreen() {
     return;
   }
 
-  // Chống nhảy form khi người dùng đang gõ, nhưng vẫn cập nhật lại hộp cảnh báo đơn vị nếu có người mới vừa quét
   if (document.getElementById("guest-checkin-form")) {
     window.checkUnitDuplicatePreview();
     return;
@@ -297,7 +373,6 @@ function renderGuestScreen() {
         <label class="block text-xs font-bold text-slate-700 mb-1">Đơn vị / Chi bộ công tác <span class="text-red-600">*</span></label>
         <input type="text" id="guest-input-unit" list="quang-ha-units" oninput="checkUnitDuplicatePreview()" onchange="checkUnitDuplicatePreview()" required placeholder="Gõ để tìm hoặc chọn đơn vị..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none" />
         
-        <!-- Khung cảnh báo khi đơn vị đã có người điểm danh -->
         <div id="unit-duplicate-warning" class="hidden mt-2 bg-amber-50 border border-amber-300 text-amber-900 px-3 py-2.5 rounded-xl text-xs leading-relaxed"></div>
       </div>
 
@@ -332,7 +407,6 @@ window.submitGuestCheckin = async function (e) {
     return;
   }
 
-  // Kiểm tra trùng đơn vị lần cuối trước khi ghi dữ liệu
   const warnEnabled = state.dbState.system.warnDuplicateUnit !== false;
   if (warnEnabled) {
     const existingInUnit = findExistingMembersInUnit(unit);
@@ -393,10 +467,14 @@ window.submitGuestCheckin = async function (e) {
       updates[`${baseSessPath}/devices/${state.deviceFingerprint}`] = parsedSeat.seatKey;
     }
 
+    // Bật cờ hiển thị Popup tài liệu ngay sau khi ghi nhận thành công
+    shouldAutoOpenDocPopup = true;
+
     await update(ref(db), updates);
     localStorage.setItem("qh_last_scan_ts", String(Date.now()));
     renderGuestScreen();
   } catch (err) {
+    shouldAutoOpenDocPopup = false;
     alert("Không thể ghi nhận điểm danh: " + err.message);
     btn.disabled = false;
     btn.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4"></i> Xác nhận Điểm danh`;
